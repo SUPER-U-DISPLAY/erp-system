@@ -1,0 +1,13 @@
+{
+  "name": "erp-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "企业全流程数字化管理系统",
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build"
+  },
+  "dependencies": {}
+}

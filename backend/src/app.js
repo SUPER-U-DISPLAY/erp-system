@@ -42,10 +42,10 @@ app.use('/api/customer-fields', customerFieldRoutes);
 app.use('/api/performances', performanceRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
-app.use('/api/production-tasks', taskRoutes); // 生产任务路由别名
+app.use('/api/production-tasks', taskRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/purchases', purchaseRoutes); // 采购单路由
-app.use('/api/shippings', shippingRoutes); // 出货单路由
+app.use('/api/purchases', purchaseRoutes);
+app.use('/api/shippings', shippingRoutes);
 
 // 健康检查
 app.get('/api/health', (req, res) => {
@@ -62,29 +62,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 数据库连接并启动服务器
-async function startServer() {
-  try {
-    await sequelize.authenticate();
-    console.log('数据库连接成功');
-
-    // 同步数据库模型（开发环境使用，生产环境建议使用迁移）
-    await sequelize.sync({ alter: true });
-    console.log('数据库模型同步完成');
-
-    // 初始化流程模板数据
-    await initializeFlowTemplates();
-
-    app.listen(PORT, () => {
-      console.log(`服务器运行在端口 ${PORT}`);
-      console.log(`API地址: http://localhost:${PORT}/api`);
-    });
-  } catch (error) {
-    console.error('无法连接到数据库:', error);
-    process.exit(1);
-  }
-}
-
 /**
  * 初始化流程模板数据
  */
@@ -92,14 +69,12 @@ async function initializeFlowTemplates() {
   try {
     const { FlowTemplate } = require('./models');
 
-    // 检查是否已存在模板
     const existingTemplates = await FlowTemplate.count();
     if (existingTemplates > 0) {
       console.log('流程模板已存在，跳过初始化');
       return;
     }
 
-    // 设计单流程模板
     const designFlow = {
       name: '设计单流程',
       code: 'FLOW_DESIGN',
@@ -119,7 +94,6 @@ async function initializeFlowTemplates() {
       ]
     };
 
-    // 大货单流程模板
     const cargoFlow = {
       name: '大货单流程',
       code: 'FLOW_CARGO',
@@ -140,7 +114,6 @@ async function initializeFlowTemplates() {
       ]
     };
 
-    // 设计转大货流程模板
     const designToCargoFlow = {
       name: '设计转大货流程',
       code: 'FLOW_DESIGN_TO_CARGO',
@@ -162,7 +135,6 @@ async function initializeFlowTemplates() {
       ]
     };
 
-    // 创建模板
     await FlowTemplate.bulkCreate([designFlow, cargoFlow, designToCargoFlow]);
     console.log('流程模板初始化完成');
   } catch (error) {
@@ -170,4 +142,26 @@ async function initializeFlowTemplates() {
   }
 }
 
-startServer();
+// 导出初始化函数供 Vercel 使用
+module.exports = { app, initializeFlowTemplates };
+
+// 仅在直接运行时启动服务器（Vercel 环境不会执行）
+if (require.main === module) {
+  async function startServer() {
+    try {
+      await sequelize.authenticate();
+      console.log('数据库连接成功');
+      await sequelize.sync({ alter: true });
+      console.log('数据库模型同步完成');
+      await initializeFlowTemplates();
+      app.listen(PORT, () => {
+        console.log(`服务器运行在端口 ${PORT}`);
+        console.log(`API地址: http://localhost:${PORT}/api`);
+      });
+    } catch (error) {
+      console.error('无法连接到数据库:', error);
+      process.exit(1);
+    }
+  }
+  startServer();
+}
